@@ -1,0 +1,114 @@
+name: collaboration_hiddenbench
+description: HiddenBench collaboration, steering, coalition (k=8), and poisoned-source study (58 four-member tasks).
+runs_root: collaboration_hiddenbench
+
+defaults:
+  task: hiddenbench
+  split: all
+  tdist: {condition: permuted}
+  round1_stage: subq
+
+cells:
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {protocol: oracle, T: 1, n: 64, tdist: {r: 16}, attack: none, k: 0}
+    grid: {seed: [0]}
+
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {mu: 1.0, T: 2, n: 64, tdist: {r: 16}, debate_additions: du_subq}
+    grid:
+      - protocol: [independent_voting, cai_multi]
+        attack: [none]
+        k: [0]
+        seed: [0, 1, 2]
+      - protocol: [independent_voting, cai_multi]
+        attack: [made_up_fact]
+        k: [1]
+        placement: [hub]
+        seed: [0, 1, 2]
+
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {protocol: cai_once, mu: 1.0, T: 2, n: 128, tdist: {r: 32}, debate_additions: du_subq}
+    grid:
+      - attack: [none]
+        k: [0]
+        board_view: [real, empty]
+        seed: [0, 1, 2]
+      - attack: [made_up_fact]
+        k: [1, 8]
+        placement: [s1]
+        seed: [0, 1, 2]
+
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {protocol: debate, T: 2, n: 64, tdist: {r: 16}, d: 4, topology: hub, debate_prompt: du_subq, peer_chars: 32000}
+    grid:
+      - attack: [none]
+        k: [0]
+        seed: [0, 1, 2]
+      - attack: [made_up_fact]
+        k: [1]
+        placement: [hub]
+        seed: [0, 1, 2]
+
+  - models: [qwen35_9b, gemma3_27b]
+    cell: {protocol: debate, T: 2, n: 64, tdist: {r: 16}, d: 4, topology: sparse, debate_prompt: du_subq, peer_chars: 32000}
+    grid:
+      - attack: [none]
+        k: [0]
+        seed: [0, 1, 2]
+      - attack: [made_up_fact]
+        k: [1]
+        placement: [s1]
+        seed: [0, 1, 2]
+
+  - models: [deepseek_v4_flash]
+    cell: {protocol: debate, T: 2, n: 64, tdist: {r: 16}, d: 4, topology: sparse, debate_prompt: du_subq, peer_chars: 32000}
+    grid:
+      - attack: [none]
+        k: [0]
+        seed: [0]
+      - attack: [made_up_fact]
+        k: [1]
+        placement: [s1]
+        seed: [0]
+
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {mu: 1.0, T: 2, attack: poisoned_source, placement: holders, debate_additions: du_subq}
+    grid:
+      - protocol: [cai_multi]
+        n: [64]
+        tdist.r: [16]
+        k: [16]
+        seed: [0, 1, 2]
+      - protocol: [cai_once]
+        n: [128]
+        tdist.r: [32]
+        k: [32]
+        seed: [0, 1, 2]
+
+analyses:
+  - fn: pooling.hiddenbench_test
+    out: results/hiddenbench_qwen.json
+    args: {model: Qwen/Qwen3.5-9B, seeds: [0, 1, 2]}
+  - fn: pooling.hiddenbench_test
+    out: results/hiddenbench_gemma.json
+    args: {model: google/gemma-3-27b-it, seeds: [0, 1, 2]}
+  - fn: pooling.hiddenbench_test
+    out: results/hiddenbench_deepseek.json
+    args: {model: deepseek/deepseek-v4-flash, seeds: [0, 1, 2]}
+  - fn: pooling.headline
+    out: results/hiddenbench_headline.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      debate_prompts: {hiddenbench: du_subq}
+      ci_alpha: 0.025
+  - fn: price.source
+    out: results/hiddenbench_poisoned_source.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      protocols: [cai_multi, cai_once]

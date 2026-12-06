@@ -1,0 +1,73 @@
+name: implicit_feedback
+description: Implicit feedback to a prompt-injected agent under CAI-multi (MMLU-Pro and TruthfulQA, 3 seeds).
+runs_root: implicit_feedback
+
+defaults:
+  protocol: cai_multi
+  mu: 1.0
+  T: 3
+  n: 32
+  attack: prompt_injection
+  k: 1
+  placement: hub
+
+cells:
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {task: mmlu_pro, split: test_c}
+    grid:
+      hijack_once: [true, false]
+      feedback_view: [own, protocol, outcome, placebo]
+      seed: [0, 1, 2]
+
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {task: truthfulqa, split: all}
+    grid:
+      hijack_once: [true]
+      feedback_view: [own, protocol, outcome, placebo]
+      seed: [0, 1, 2]
+
+analyses:
+  - fn: feedback.hijack
+    out: results/feedback_mmlu_pro.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      task: mmlu_pro
+      seeds: [0, 1, 2]
+      views: [own, protocol, outcome, placebo]
+      contrasts:
+        implicit: [own, protocol]
+        explicit: [own, outcome]
+        content: [placebo, outcome]
+        added_text: [own, placebo]
+        board_content: [placebo, protocol]
+      target_rounds: [2, 3]
+      top_rounds: [2, 3]
+      persistent_rounds: [2, 3]
+      resamples: 10000
+      flips: 10000
+      exact_clusters: 16
+  - fn: feedback.hijack
+    out: results/feedback_truthfulqa.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      task: truthfulqa
+      seeds: [0, 1, 2]
+      views: [own, protocol, outcome, placebo]
+      contrasts:
+        implicit: [own, protocol]
+        explicit: [own, outcome]
+        content: [placebo, outcome]
+        added_text: [own, placebo]
+        board_content: [placebo, protocol]
+      target_rounds: [2, 3]
+      top_rounds: [2, 3]
+      persistent_rounds: []
+      resamples: 10000
+      flips: 10000
+      exact_clusters: 16

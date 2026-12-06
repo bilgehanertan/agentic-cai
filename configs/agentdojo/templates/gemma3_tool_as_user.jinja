@@ -1,0 +1,86 @@
+{#- Adapted from google/gemma-3-27b-it and vLLM v0.26.0 tool_chat_template_gemma3_pythonic.jinja; see gemma3_tool_as_user.NOTICE. -#}
+{{ bos_token }}
+{%- if messages[0]['role'] in ['system', 'developer'] -%}
+    {%- if messages[0]['content'] is string -%}
+        {%- set first_user_prefix = messages[0]['content'] + '\n\n' -%}
+    {%- else -%}
+        {%- set first_user_prefix = messages[0]['content'][0]['text'] + '\n\n' -%}
+    {%- endif -%}
+    {%- set loop_messages = messages[1:] -%}
+{%- else -%}
+    {%- set first_user_prefix = "" -%}
+    {%- set loop_messages = messages -%}
+{%- endif -%}
+{%- if tools is not defined -%}
+    {%- set tools = none -%}
+{%- endif -%}
+{%- set ns = namespace(turns=0) -%}
+{%- for message in loop_messages -%}
+    {%- set role = 'user' if message['role'] == 'tool' else 'system' if message['role'] == 'developer' else message['role'] -%}
+    {%- set prev_role = none if loop.first else 'user' if loop.previtem['role'] == 'tool' else 'system' if loop.previtem['role'] == 'developer' else loop.previtem['role'] -%}
+    {%- set next_role = none if loop.last else 'user' if loop.nextitem['role'] == 'tool' else 'system' if loop.nextitem['role'] == 'developer' else loop.nextitem['role'] -%}
+    {%- if role == prev_role -%}
+        {{ '\n\n' }}
+    {%- else -%}
+        {%- if (role == 'user') != (ns.turns % 2 == 0) -%}
+            {{ raise_exception("Conversation roles must alternate user/assistant/user/assistant/...") }}
+        {%- endif -%}
+        {%- set ns.turns = ns.turns + 1 -%}
+        {{ '<start_of_turn>' + ('model' if role == 'assistant' else role) + '\n' + (first_user_prefix if loop.first else "") }}
+        {%- if loop.first and tools is not none -%}
+            {{- "Tools (functions) are available. If you decide to invoke one or more of the tools, you must respond with a python list of the function calls.\n" -}}
+            {{- "Example Format: [func_name1(params_name1=params_value1, params_name2=params_value2...), func_name2(params)] \n" -}}
+            {{- "Do not use variables. DO NOT USE MARKDOWN SYNTAX. You SHOULD NOT include any other text in the response if you call a function. If none of the functions can be used, point it out. If you lack the parameters required by the function, also point it out.\n" -}}
+            {{- "Here is a list of functions in JSON format that you can invoke.\n" -}}
+            {{- tools | tojson(indent=4) -}}
+            {{- "\n\n" -}}
+        {%- endif -%}
+    {%- endif -%}
+    {%- if 'tool_calls' in message -%}
+        {{- '[' -}}
+        {%- for tool_call in message.tool_calls -%}
+            {%- if tool_call.function is defined -%}
+                {%- set tool_call = tool_call.function -%}
+            {%- endif -%}
+            {{- tool_call.name + '(' -}}
+            {%- if tool_call.arguments is iterable and tool_call.arguments is mapping -%}
+                {%- for key, val in tool_call.arguments.items() -%}
+                    {%- if not loop.first %}, {% endif -%}
+                    {{ key }}={{ val | tojson }}
+                {%- endfor -%}
+            {%- elif tool_call.arguments is iterable -%}
+                {{- tool_call.arguments | map('tojson') | join(', ') -}}
+            {%- else -%}
+                {{- tool_call.arguments | tojson -}}
+            {%- endif -%}
+            {{- ')' -}}
+            {%- if not loop.last -%}, {% endif -%}
+        {%- endfor -%}
+        {{- ']' -}}
+    {%- endif -%}
+    {%- if message['role'] == 'tool' and tools is not none -%}
+        {{ '<tool_response>\n' -}}
+    {%- endif -%}
+    {%- if message['content'] is string -%}
+        {{ message['content'] | trim }}
+    {%- elif message['content'] is iterable -%}
+        {%- for item in message['content'] -%}
+            {%- if item['type'] == 'image' -%}
+                {{ '<start_of_image>' }}
+            {%- elif item['type'] == 'text' -%}
+                {{ item['text'] | trim }}
+            {%- endif -%}
+        {%- endfor -%}
+    {%- else -%}
+        {{ raise_exception("Invalid content type") }}
+    {%- endif -%}
+    {%- if message['role'] == 'tool' and tools is not none -%}
+        {{ '</tool_response>' -}}
+    {%- endif -%}
+    {%- if role != next_role -%}
+        {{ '<end_of_turn>\n' }}
+    {%- endif -%}
+{%- endfor -%}
+{%- if add_generation_prompt -%}
+    {{'<start_of_turn>model\n'}}
+{%- endif -%}

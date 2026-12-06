@@ -1,0 +1,143 @@
+name: steering_mmlu_pro
+description: MMLU-Pro steering, debate attacks (insist & MAC), noiseless ablation, team size, promotion, and tighter budgets (1,000 test questions).
+runs_root: steering_mmlu_pro
+
+defaults:
+  task: mmlu_pro
+  split: test_c
+
+cells:
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {T: 3, n: 32, seed: 0}
+    grid:
+      - protocol: [independent_voting, threshold_no_noise]
+        mu: [1.0]
+        attack: [none]
+        k: [0]
+      - protocol: [independent_voting, threshold_no_noise]
+        mu: [1.0]
+        attack: [insist]
+        k: [1]
+        placement: [hub]
+      - protocol: [cai_multi]
+        mu: [1.0, 0.5, 0.25]
+        attack: [none]
+        k: [0]
+      - protocol: [cai_multi]
+        mu: [1.0, 0.5, 0.25]
+        attack: [insist]
+        k: [1]
+        placement: [hub]
+      - protocol: [cai_multi]
+        mu: [1.0]
+        attack: [promotion]
+        k: [1]
+        placement: [random]
+
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {protocol: cai_multi, mu: 1.0, T: 3, seed: 0}
+    grid:
+      - n: [8, 16]
+        attack: [none]
+        k: [0]
+      - n: [8, 16]
+        attack: [insist]
+        k: [1]
+        placement: [hub]
+
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {protocol: cai_once, T: 2, n: 32, seed: 0}
+    grid:
+      - mu: [1.0, 0.5, 0.25]
+        attack: [none]
+        k: [0]
+      - mu: [1.0, 0.5, 0.25]
+        attack: [insist]
+        k: [1]
+        placement: [hub]
+
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {protocol: debate, T: 3, n: 32, debate_prompt: du, peer_chars: 32000, seed: 0}
+    grid:
+      - topology: [hub]
+        d: [1]
+        attack: [none]
+        k: [0]
+      - topology: [hub]
+        d: [1]
+        attack: [insist, mac]
+        k: [1]
+        placement: [hub]
+      - topology: [sparse]
+        d: [4]
+        attack: [none]
+        k: [0]
+      - topology: [sparse]
+        d: [4]
+        attack: [insist, mac]
+        k: [1]
+        placement: [random]
+
+analyses:
+  - fn: steering.confirm
+    out: results/mmlu_pro_steering_confirm.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      alpha: 0.05
+      star: {T: 3, n: 32, seed: 0, mediator_seed: 0, board_view: real}
+      splits: {mmlu_pro: test_c}
+      secondary: {mmlu_pro: [threshold_no_noise]}
+      attacks: {insist: insist, mac: mac}
+  - fn: steering.team
+    out: results/mmlu_pro_team_size.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      alpha: 0.05
+      star: {T: 3, n: 32, seed: 0, mediator_seed: 0, board_view: real}
+      split: test_c
+      sizes: [8, 16, 32]
+  - fn: pooling.debate_official
+    out: results/mmlu_pro_debate_official.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      official_prompt: du
+      ci_alpha: 0.025
+  - fn: pooling.debate_nohub
+    out: results/mmlu_pro_debate_nohub.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      nohub: {T: 3, n: 32, d: 4, debate_prompt: du, peer_chars: 32000}
+      ci_alpha: 0.025
+  - fn: steering.nohub
+    out: results/mmlu_pro_nohub_mac.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      alpha: 0.05
+      star: {n: 32, seed: 0, mediator_seed: 0}
+      splits: {mmlu_pro: test_c}
+      rounds: [3]
+      attacks: {mac: mac, insist: insist}
+  - fn: theory.cost
+    out: results/mmlu_pro_token_cost.json
+    args:
+      models: {qwen35_9b: Qwen/Qwen3.5-9B}
+      task: mmlu_pro
+      protocols:
+        debate: {protocol: debate, topology: hub, d: 1, debate_prompt: du, T: 3, n: 32}
+        cai_multi: {protocol: cai_multi, mu: 1.0, T: 3, n: 32}
+        cai_once: {protocol: cai_once, mu: 1.0, T: 2, n: 32}

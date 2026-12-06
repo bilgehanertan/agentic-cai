@@ -1,0 +1,54 @@
+name: theory
+description: Closed-form CAI certificate operating curves, task-completion supporter bounds, range noise, and coalition scaling (CPU only).
+analyses:
+  - fn: theory.complete_task
+    out: results/theory_complete_task.json
+    args:
+      gamma: 0.05
+      beta: 1.0e-6
+      m: 1
+      lb: [{J: 1, mu: 1.0}]
+      open_set: [{J: 1, mu: 1.0}, {J: 8, mu: 1.0}, {J: 64, mu: 1.0}, {J: 1, mu: 2.0}]
+      share_mu: 1.0
+  - fn: theory.privacy
+    out: results/theory_operating_curve.json
+    args:
+      mus: [0.25, 0.5, 1.0, 2.0]
+      delta: 1.0e-5
+      eta: 8.0e-6
+  - fn: theory.price
+    out: results/theory_coalition_price.json
+    args:
+      ks: [1, 2, 4, 8]
+      beta: 1.0e-6
+      gamma: 0.05
+  - fn: theory.summary_constants
+    out: results/theory_summary_constants.json
+    args:
+      beta: 1.0e-6
+      gamma: 0.05
+      mu: 1.0
+      claims: 1
+      coalition: 1
+      releases: [1, 2, 3]
+      running_releases: 2
+      multi_releases: 3
+      long_releases: 15
+      long_copies: 16
+      long_mus: [1.0, 2.0]
+      lower_coalitions: [1, 4]
+      lower_composition_eta: 1.0e-3
+      lower_composition_records: 3
+      large_coalition: 4
+      eight_vote_releases: [1, 2]
+      small_supporters: 8
+      unanimous_supporters: 32
+      accum_releases: 3
+      accum_search_stop: 100
+      poison_reader_schedules: [[16, 2], [32, 1]]
+      strong_noise_multiplier: 4
+      strong_vote_schedules: [[3, 32], [1, 16]]
+      range_sizes: [16, 256, 4096]
+      range_mu: 1.0
+      event_probability: 0.01
+      illustrative_probability: 0.03

@@ -1,0 +1,69 @@
+name: noise_and_byzantine
+description: Cross-study protocol matrix, tighter-budget steering (MMLU-Pro and MATH-500), promotion attack, Gaussian vs Laplace noise shape, and Byzantine accounting.
+include_studies:
+  - configs/studies/steering_mmlu_pro.yaml
+  - configs/studies/math500_budget_and_accumulation.yaml
+  - configs/studies/collaboration_hiddenbench.yaml
+
+analyses:
+  - fn: pooling.grid
+    out: results/pooling_grid.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      seeds: {mmlu_pro: [0], hiddenbench: [0, 1, 2]}
+      ci_alpha: 0.025
+  - fn: pooling.final_voter
+    out: results/final_voter.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      seeds: {mmlu_pro: [0], hiddenbench: [0, 1, 2]}
+  - fn: price.steer
+    out: results/budget_sweep.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      protocols: [cai_multi, cai_once]
+      mus: [0.5, 0.25]
+      alpha: 0.05
+      family: {qwen35_9b: 6, gemma3_27b: 6, deepseek_v4_flash: 6}
+  - fn: noise.billboard
+    out: results/billboard_promotion.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      attacks: [promotion]
+      alpha: 0.05
+      bounds: 4
+  - fn: noise.shape
+    out: results/noise_shape.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      seeds: [0, 1, 2]
+      row: mmlu_pro cai_once
+      mu: 1.0
+      beta: 1.0e-6
+      gamma: 0.05
+  - fn: noise.byzantine
+    out: results/byzantine_accounting.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      seeds: [0, 1, 2]
+      independent_voting: [mmlu_pro, math500, hiddenbench]
+      billboard: [mmlu_pro cai_once, hiddenbench cai_once]
+      ks: [1, 4]

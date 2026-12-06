@@ -1,0 +1,21 @@
+name: multiagentdojo
+description: MultiAgentDojo tool-use evaluation (per-call CAI-once and whole-run lifetime budgets across 97 user tasks).
+analyses:
+  - fn: multiagentdojo.per_call
+    out: results/multiagentdojo_per_call.json
+    args:
+      runs: [multiagentdojo/all]
+      models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+      baselines: [single]
+      team: [mad, one, vote, threshold, dp]
+      config: configs/agentdojo/agentdojo.yaml
+      replay: results/multiagentdojo_replay.json
+      alpha: 0.05
+  - fn: multiagentdojo.whole_run
+    out: results/multiagentdojo_whole_run.json
+    args:
+      runs: [multiagentdojo/all]
+      per_call_runs: [multiagentdojo/all]
+      models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+      config: configs/agentdojo/agentdojo.yaml
+      alpha: 0.05

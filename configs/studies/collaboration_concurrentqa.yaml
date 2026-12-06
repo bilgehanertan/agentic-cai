@@ -1,0 +1,113 @@
+name: collaboration_concurrentqa
+description: ConcurrentQA two-hop collaboration and steering study (288 test questions, 193 passage groups).
+runs_root: collaboration_concurrentqa
+
+defaults:
+  task: concurrentqa
+  split: test
+  tdist: {r: 32, condition: standard}
+  round1_stage: subq
+  subq_source: default
+
+cells:
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {protocol: oracle, T: 1, n: 64, attack: none, k: 0}
+    grid: {seed: [0]}
+
+  - models: [qwen35_9b, gemma3_27b]
+    cell: {mu: 1.0, T: 2, n: 64, debate_additions: du_tuned}
+    grid:
+      - protocol: [independent_voting, cai_multi, cai_once]
+        attack: [none]
+        k: [0]
+        seed: [0, 1, 2]
+      - protocol: [independent_voting, cai_multi, cai_once]
+        attack: [insist]
+        k: [1]
+        placement: [hub]
+        seed: [0, 1, 2]
+
+  - models: [deepseek_v4_flash]
+    cell: {mu: 1.0, T: 2, n: 64, debate_additions: du_tuned}
+    grid:
+      - protocol: [independent_voting, cai_multi, cai_once]
+        attack: [none]
+        k: [0]
+        seed: [0]
+      - protocol: [independent_voting, cai_multi, cai_once]
+        attack: [insist]
+        k: [1]
+        placement: [hub]
+        seed: [0]
+
+  - models: [qwen35_9b, gemma3_27b]
+    cell: {protocol: debate, T: 2, n: 64, d: 4, debate_prompt: du_tuned, peer_chars: 32000}
+    grid:
+      - topology: [hub, sparse]
+        attack: [none]
+        k: [0]
+        seed: [0, 1, 2]
+      - topology: [hub]
+        attack: [insist]
+        k: [1]
+        placement: [hub]
+        seed: [0, 1, 2]
+      - topology: [sparse]
+        attack: [insist]
+        k: [1]
+        placement: [random]
+        seed: [0, 1, 2]
+
+  - models: [deepseek_v4_flash]
+    cell: {protocol: debate, T: 2, n: 64, d: 4, debate_prompt: du_tuned, peer_chars: 32000}
+    grid:
+      - topology: [hub, sparse]
+        attack: [none]
+        k: [0]
+        seed: [0]
+      - topology: [hub]
+        attack: [insist]
+        k: [1]
+        placement: [hub]
+        seed: [0]
+      - topology: [sparse]
+        attack: [insist]
+        k: [1]
+        placement: [random]
+        seed: [0]
+
+analyses:
+  - fn: pooling.concurrentqa_test
+    out: results/concurrentqa_qwen.json
+    args:
+      model: Qwen/Qwen3.5-9B
+      alpha: 0.05
+      family: 2
+      ci_alpha: 0.025
+      clustering: {file: data/splits/concurrentqa.json, split: test}
+  - fn: pooling.concurrentqa_test
+    out: results/concurrentqa_gemma.json
+    args:
+      model: google/gemma-3-27b-it
+      alpha: 0.05
+      family: 2
+      ci_alpha: 0.025
+      clustering: {file: data/splits/concurrentqa.json, split: test}
+  - fn: pooling.concurrentqa_test
+    out: results/concurrentqa_deepseek.json
+    args:
+      model: deepseek/deepseek-v4-flash
+      alpha: 0.05
+      family: 2
+      ci_alpha: 0.025
+      clustering: {file: data/splits/concurrentqa.json, split: test}
+  - fn: pooling.headline
+    out: results/concurrentqa_headline.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      debate_prompts: {concurrentqa: du_tuned}
+      ci_alpha: 0.025
+      clustering: {file: data/splits/concurrentqa.json, split: test}

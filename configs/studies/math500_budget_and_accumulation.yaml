@@ -1,0 +1,68 @@
+name: math500_budget_and_accumulation
+description: MATH-500 round accumulation, tighter budgets (mu in {0.5, 0.25}), promotion attack, and Byzantine baseline (500 test problems).
+runs_root: math500_budget_and_accumulation
+
+defaults:
+  task: math500
+  split: test
+
+cells:
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {protocol: independent_voting, mu: 1.0, T: 3, n: 32, attack: none, k: 0, seed: 0}
+
+  - models: [qwen35_9b, gemma3_27b, deepseek_v4_flash]
+    cell: {protocol: cai_multi, mu: 1.0, T: 3, seed: 0}
+    grid:
+      - n: [8, 16, 32]
+        accumulate: [false, true]
+        attack: [none]
+        k: [0]
+      - n: [8, 16, 32]
+        accumulate: [false, true]
+        attack: [insist]
+        k: [1]
+        placement: [hub]
+      - n: [32]
+        attack: [promotion]
+        k: [1]
+        placement: [random]
+
+  - models: [qwen35_9b, gemma3_27b]
+    cell: {n: 32, seed: 0}
+    grid:
+      - protocol: [cai_multi]
+        T: [3]
+        mu: [0.5, 0.25]
+        attack: [none]
+        k: [0]
+      - protocol: [cai_multi]
+        T: [3]
+        mu: [0.5, 0.25]
+        attack: [insist]
+        k: [1]
+        placement: [hub]
+      - protocol: [cai_once]
+        T: [2]
+        mu: [1.0, 0.5, 0.25]
+        attack: [none]
+        k: [0]
+      - protocol: [cai_once]
+        T: [2]
+        mu: [0.5, 0.25]
+        attack: [insist]
+        k: [1]
+        placement: [hub]
+
+analyses:
+  - fn: price.accumulate
+    out: results/math500_accumulate.json
+    args:
+      models:
+        qwen35_9b: Qwen/Qwen3.5-9B
+        gemma3_27b: google/gemma-3-27b-it
+        deepseek_v4_flash: deepseek/deepseek-v4-flash
+      teams: [8, 16, 32]
+      family: [qwen35_9b/n8, qwen35_9b/n16, gemma3_27b/n8, gemma3_27b/n16, deepseek_v4_flash/n8, deepseek_v4_flash/n16]
+      alpha: 0.05
+      n_boot: 10000
+      seed: 0  # paper run used 136

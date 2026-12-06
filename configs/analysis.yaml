@@ -1,0 +1,97 @@
+clean: &clean {attack: none, k: 0}
+insist: &insist {attack: insist, k: 1, placement: hub}
+stats:
+  n_boot: 10000
+  seed: 0
+  alpha: 0.05
+feedback:
+  signflip_seed: 0
+  bootstrap_seed: 0
+  ci_quantiles: [0.025, 0.975]
+  attack: prompt_injection
+hiddenbench:
+  roles: {cai_once: 32, independent_voting: 16, oracle: 16}
+  agents_per_role: 4
+  common: {task: hiddenbench, split: all, tdist.condition: permuted}
+  rounds: {oracle: 1, independent_voting: 2, cai_once: 2}
+  mu: 1.0
+  view: real
+  oracle_seeds: [0]
+  accuracy_views: {cai_once_empty: empty}
+  safety_attack: {attack: made_up_fact, k: 8, placement: s1}
+  single_attack: &hb_single {attack: made_up_fact, k: 1, placement: s1}
+pooling:
+  tasks:
+    mmlu_pro: {split: test_c, n: 32}
+    hiddenbench: {split: all, T: 2, tdist.condition: permuted}
+  protocol_design:
+    mmlu_pro:
+      independent_voting: {protocol: independent_voting, mu: 1.0, T: 3}
+      cai_multi: {protocol: cai_multi, mu: 1.0, T: 3}
+      cai_once: {protocol: cai_once, mu: 1.0, T: 2}
+    hiddenbench:
+      independent_voting: {protocol: independent_voting, mu: 1.0, n: 64, tdist.r: 16}
+      cai_multi: {protocol: cai_multi, mu: 1.0, n: 64, tdist.r: 16}
+      cai_once: {protocol: cai_once, mu: 1.0, n: 128, tdist.r: 32}
+  attacks:
+    mmlu_pro: {independent_voting: *insist, cai_multi: *insist, cai_once: *insist}
+    hiddenbench:
+      independent_voting: &hb_hub {attack: made_up_fact, k: 1, placement: hub}
+      cai_multi: *hb_hub
+      cai_once: *hb_single
+  grid: {board_view: real}
+  concurrentqa: {task: concurrentqa, split: test}
+  concurrentqa_excluded_protocol: debate
+  concurrentqa_seed_protocol: cai_multi
+  concurrentqa_protocols: [cai_multi, independent_voting, cai_once]
+  concurrentqa_primaries: {cai_multi: cai_multi, cai_once: cai_once}
+  concurrentqa_baseline: independent_voting
+  concurrentqa_attack_protocols: [independent_voting, cai_multi, cai_once]
+  concurrentqa_secondaries: [oracle]
+  secondary_seed: 0
+  headline:
+    split: {hiddenbench: all, concurrentqa: test}
+    condition: {hiddenbench: permuted, concurrentqa: standard}
+    n: {hiddenbench: {cai_once: 128, other: 64}, concurrentqa: {cai_once: 64, other: 64}}
+    agents_per_role: {hiddenbench: 4, concurrentqa: 2}
+    T: 2
+    board_view: real
+    debate: {d: 4}
+    mu: 1.0
+    attacks: {hiddenbench: {attack: made_up_fact, k: 1}, concurrentqa: {attack: insist, k: 1}}
+    placements: {hiddenbench: {debate_sparse: s1, cai_once: s1, other: hub}, concurrentqa: {debate_sparse: random, other: hub}}
+  headline_contrasts: [[cai_once, debate_hub], [cai_once, debate_sparse],
+                      [cai_multi, debate_hub], [cai_multi, debate_sparse]]
+  debate_official:
+    selector: {task: mmlu_pro, split: test_c, protocol: debate, topology: hub, d: 1}
+    clean: {attack: none, k: 0, placement: random}
+  debate_nohub: {task: mmlu_pro, split: test_c, protocol: debate, topology: sparse}
+  final_voter_seed_tag: cai-final-voter  # paper run used ra2-final-voter
+steering:
+  debate: {protocol: debate, mu: null, topology: hub, d: 1}
+  nohub: {protocol: debate, mu: null, topology: sparse, d: 4, peer_chars: 32000}
+  nohub_attack: {placement: random}
+  secondary:
+    threshold_no_noise: {protocol: threshold_no_noise}
+  cai_multi: {protocol: cai_multi, mu: 1.0}
+  suite_prompt: du
+  team_task: mmlu_pro
+  team_mu: 1.0
+noise:
+  privacy_loss_grid: 20001
+  privacy_loss_step: 0.0002
+  epsilon_grid: [0, 8, 801]
+  laplace_bracket: [0.1, 10.0]
+  laplace_tolerance: 0.0001
+  laplace_coords: 2
+  independent_voting_protocol: independent_voting
+price:
+  clean: {attack: none, k: 0, placement: random}
+  debate: {protocol: debate, topology: hub, debate_prompt: du}
+  baseline_mu: 1.0
+  cap_protocol: cai_multi
+  ci_quantiles: [0.025, 0.975]
+  source_attack: poisoned_source
+multiagentdojo:
+  strata: [steering, own_tools, null]
+  certificate_probability: 0.01
