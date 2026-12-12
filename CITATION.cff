@@ -1,0 +1,51 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "agentic-cai: code for Certified Agentic Integrity"
+type: software
+license: MIT
+repository-code: "https://github.com/bilgehanertan/agentic-cai"
+authors:
+  - family-names: Ertan
+    given-names: Murat Bilgehan
+    orcid: "https://orcid.org/0009-0005-2651-7301"
+    affiliation: "CWI Amsterdam and Vrije Universiteit Amsterdam"
+  - family-names: Zhu
+    given-names: Xiaochen
+    orcid: "https://orcid.org/0009-0007-2456-7406"
+    affiliation: "MIT"
+  - family-names: van Dijk
+    given-names: Marten
+    orcid: "https://orcid.org/0000-0001-9388-8050"
+    affiliation: "CWI Amsterdam and Vrije Universiteit Amsterdam"
+  - family-names: Devadas
+    given-names: Srinivas
+    orcid: "https://orcid.org/0000-0001-8253-7714"
+    affiliation: "MIT"
+keywords:
+  - multi-agent systems
+  - LLM agents
+  - agent security
+  - certified robustness
+  - differential privacy
+  - prompt injection
+preferred-citation:
+  type: article
+  type: generic
+  authors:
+    - family-names: Ertan
+      given-names: Murat Bilgehan
+      orcid: "https://orcid.org/0009-0005-2651-7301"
+    - family-names: Zhu
+      given-names: Xiaochen
+      orcid: "https://orcid.org/0009-0007-2456-7406"
+    - family-names: van Dijk
+      given-names: Marten
+      orcid: "https://orcid.org/0000-0001-9388-8050"
+    - family-names: Devadas
+      given-names: Srinivas
+      orcid: "https://orcid.org/0000-0001-8253-7714"
+  year: 2026
+  publisher:
+    name: alphaXiv
+  doi: "10.83249/ssmt-ay78"
+  url: "https://www.alphaxiv.org/abs/2612.certified-agentic-integrity"
