@@ -29,8 +29,8 @@ keywords:
   - differential privacy
   - prompt injection
 preferred-citation:
-  type: article
   type: generic
+  title: "Certified Agentic Integrity: Bounding How Far Misbehaving Agents Can Steer an LLM Team"
   authors:
     - family-names: Ertan
       given-names: Murat Bilgehan
