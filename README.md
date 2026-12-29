@@ -5,7 +5,7 @@
 Murat Bilgehan Ertan<sup>1,2</sup>, Xiaochen Zhu<sup>3</sup>, Marten van Dijk<sup>1,2</sup>, Srinivas Devadas<sup>3</sup><br>
 <sup>1</sup>CWI Amsterdam · <sup>2</sup>Vrije Universiteit Amsterdam · <sup>3</sup>MIT
 
-[Paper (alphaXiv)](https://www.alphaxiv.org/abs/2612.certified-agentic-integrity) · [PDF](https://www.alphaxiv.org/pdf/2612.certified-agentic-integrity)
+[Paper (arXiv)](https://arxiv.org/abs/2612.43875) · [PDF](https://arxiv.org/pdf/2612.43875)
 
 ## Overview
 
@@ -184,13 +184,15 @@ For `deepseek_v4_flash`, omit `--base-url` to use the pinned OpenRouter route fr
 If you find this work useful, please cite our paper:
 
 ```bibtex
-@misc{2612.certified-agentic-integrity,
+@misc{ertan2026certifiedagenticintegritybounding,
       title={Certified Agentic Integrity: Bounding How Far Misbehaving Agents Can Steer an LLM Team},
       author={Murat Bilgehan Ertan and Xiaochen Zhu and Marten van Dijk and Srinivas Devadas},
       year={2026},
-      publisher={alphaXiv},
-      doi={10.83249/ssmt-ay78},
-      url={https://www.alphaxiv.org/abs/2612.certified-agentic-integrity},
+      eprint={2612.43875},
+      archivePrefix={arXiv},
+      primaryClass={cs.MA},
+      doi={10.48550/arXiv.2612.43875},
+      url={https://arxiv.org/abs/2612.43875},
 }
 ```
 

@@ -46,6 +46,6 @@ preferred-citation:
       orcid: "https://orcid.org/0000-0001-8253-7714"
   year: 2026
   publisher:
-    name: alphaXiv
-  doi: "10.83249/ssmt-ay78"
-  url: "https://www.alphaxiv.org/abs/2612.certified-agentic-integrity"
+    name: arXiv
+  doi: "10.48550/arXiv.2612.43875"
+  url: "https://arxiv.org/abs/2612.43875"
